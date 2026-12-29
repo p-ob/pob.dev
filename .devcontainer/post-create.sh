@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$WORKSPACE_DIR"
+
+CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+if [ -d "$CLAUDE_DIR" ] && [ ! -w "$CLAUDE_DIR" ]; then
+	echo "==> Fixing ownership on persisted Claude config volume ($CLAUDE_DIR)"
+	sudo chown -R "$(id -u):$(id -g)" "$CLAUDE_DIR"
+fi
+
 echo "==> Trusting workspace for git (bind-mounted volumes can be owned by a different uid)"
-git config --global --add safe.directory "${containerWorkspaceFolder:-$(pwd)}"
+if ! git config --global --get-all safe.directory 2>/dev/null | grep -Fxq "$WORKSPACE_DIR"; then
+	git config --global --add safe.directory "$WORKSPACE_DIR"
+fi
 
 echo "==> Updating npm to v12 (the base image's bundled npm lags behind package.json's engines requirement)"
 npm install -g npm@12
@@ -14,19 +25,28 @@ echo "==> Installing Playwright browser (chromium, with OS dependencies)"
 npx playwright install --with-deps chromium
 
 echo "==> Installing Chrome for Testing (used by the Playwright MCP server)"
-npx @playwright/mcp install-browser chrome-for-testing
+npx -y @playwright/mcp@latest install-browser chrome-for-testing
 
 echo "==> Installing Claude Code CLI"
-npm install -g @anthropic-ai/claude-code
+# npm v12 blocks postinstall scripts by default, and @anthropic-ai/claude-code
+# downloads its native binary in postinstall.
+npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code
 
 echo "==> Installing Cloudflare Skills and MCP servers for Claude Code"
-claude plugin marketplace add cloudflare/skills
-claude plugin install cloudflare@cloudflare
+if ! claude plugin marketplace list 2>/dev/null | grep -q "cloudflare/skills"; then
+	claude plugin marketplace add cloudflare/skills
+fi
+if ! claude plugin list 2>/dev/null | grep -q "cloudflare@cloudflare"; then
+	claude plugin install cloudflare@cloudflare
+fi
 
-echo "==> Registering chrome-devtools MCP server for Claude Code (points at the chromium installed above; no system Chrome exists in this image)"
-if ! claude mcp get chrome-devtools >/dev/null 2>&1; then
-	CHROMIUM_PATH="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"
-	claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@latest --executablePath="$CHROMIUM_PATH" --headless=true --isolated --chromeArg=--no-sandbox
+echo "==> Registering chrome-devtools MCP server for Claude Code (resolves Playwright's chromium dynamically)"
+CHROME_DEVTOOLS_WRAPPER="$WORKSPACE_DIR/.devcontainer/chrome-devtools-mcp.sh"
+if claude mcp get chrome-devtools 2>/dev/null | grep -Fq "$CHROME_DEVTOOLS_WRAPPER"; then
+	echo "    chrome-devtools MCP already registered"
+else
+	claude mcp remove --scope user chrome-devtools >/dev/null 2>&1 || true
+	claude mcp add --scope user chrome-devtools -- bash "$CHROME_DEVTOOLS_WRAPPER"
 fi
 
 if [ ! -f .env ] && [ -f .env.example ]; then

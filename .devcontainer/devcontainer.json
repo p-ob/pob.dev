@@ -1,8 +1,14 @@
 {
 	"name": "pob.dev",
-	"image": "mcr.microsoft.com/devcontainers/javascript-node:26-bookworm",
+	"image": "mcr.microsoft.com/devcontainers/javascript-node:26-trixie",
 	"features": {
 		"ghcr.io/devcontainers/features/github-cli:1": {}
+	},
+	"mounts": [
+		"source=pob-dev-claude-config,target=/home/node/.claude,type=volume"
+	],
+	"containerEnv": {
+		"CLAUDE_CONFIG_DIR": "/home/node/.claude"
 	},
 	"forwardPorts": [8080, 8787],
 	"portsAttributes": {

@@ -33,6 +33,12 @@ npm start
 
 The site will be available at `http://localhost:8080` with hot reload enabled.
 
+### Using the Dev Container
+
+If you use VS Code Dev Containers or GitHub Codespaces, open the repository in the container defined under `.devcontainer/`. On creation, `.devcontainer/post-create.sh` upgrades npm to v12, installs dependencies (`npm ci`), installs Playwright's Chromium and system dependencies, sets up Claude Code and its MCP servers, and forwards ports `8080` (`npm start`) and `8787` (`npm run dev`).
+
+After pulling dependency updates (especially `@playwright/test` bumps), re-run `bash .devcontainer/post-create.sh` to resync `node_modules` and browsers — the script is safe to run multiple times.
+
 ## Available Scripts
 
 ### Development
