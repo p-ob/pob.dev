@@ -4,12 +4,6 @@
 	"features": {
 		"ghcr.io/devcontainers/features/github-cli:1": {}
 	},
-	"mounts": [
-		"source=pob-dev-claude-config,target=/home/node/.claude,type=volume"
-	],
-	"containerEnv": {
-		"CLAUDE_CONFIG_DIR": "/home/node/.claude"
-	},
 	"forwardPorts": [8080, 8787],
 	"portsAttributes": {
 		"8080": {
@@ -26,7 +20,6 @@
 	"customizations": {
 		"vscode": {
 			"extensions": [
-				"anthropic.claude-code",
 				"esbenp.prettier-vscode",
 				"runem.lit-plugin",
 				"ms-playwright.playwright",

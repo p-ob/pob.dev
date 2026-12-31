@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 pob.dev is a statically generated personal blog: Eleventy (templates/content) + Lit (SSR web components) + PageFind (client-side search), deployed to Cloudflare Workers. Node.js 26+ required. Exact dependency versions live in `package.json` — do not trust version numbers written in prose anywhere.
 
